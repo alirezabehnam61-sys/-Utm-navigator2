@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -17,24 +18,89 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Extract project
+      - name: Locate and extract project
+        shell: bash
         run: |
-          ZIP=$(find . -maxdepth 3 -type f -iname '*.zip' | head -n 1)
-          unzip -q "$ZIP" -d extracted
+          set -euo pipefail
+
+          ZIP=$(find "$GITHUB_WORKSPACE" \
+            -type f -iname '*.zip' \
+            -not -path '*/.git/*' | head -n 1)
+
+          if [ -z "$ZIP" ]; then
+            echo "ERROR: No ZIP project found."
+            echo "Repository contents:"
+            find "$GITHUB_WORKSPACE" -maxdepth 4 -type f
+            exit 1
+          fi
+
+          echo "ZIP found: $ZIP"
+
+          mkdir -p "$GITHUB_WORKSPACE/extracted"
+          unzip -q "$ZIP" -d "$GITHUB_WORKSPACE/extracted"
+
+          echo "Extracted contents:"
+          find "$GITHUB_WORKSPACE/extracted" -maxdepth 4 -type f
+
+      - name: Locate Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          PROJECT=$(find "$GITHUB_WORKSPACE/extracted" \
+            -type f -name 'settings.gradle' \
+            -o -type f -name 'settings.gradle.kts' \
+            | head -n 1)
+
+          if [ -z "$PROJECT" ]; then
+            echo "ERROR: Android Gradle project not found."
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT")
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Project directory: $PROJECT_DIR"
 
       - name: Install Gradle
+        shell: bash
         run: |
+          set -euo pipefail
+
           wget -q https://services.gradle.org/distributions/gradle-8.9-bin.zip
           unzip -q gradle-8.9-bin.zip
           echo "$PWD/gradle-8.9/bin" >> "$GITHUB_PATH"
 
       - name: Build APK
+        shell: bash
         run: |
-          cd extracted/fixed_project
+          set -euo pipefail
+
+          cd "$PROJECT_DIR"
           gradle assembleDebug
+
+      - name: Locate APK
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK=$(find "$PROJECT_DIR" \
+            -type f -name '*.apk' \
+            -path '*/build/outputs/apk/*' | head -n 1)
+
+          if [ -z "$APK" ]; then
+            echo "ERROR: APK was not generated."
+            exit 1
+          fi
+
+          mkdir -p "$GITHUB_WORKSPACE/apk_output"
+          cp "$APK" "$GITHUB_WORKSPACE/apk_output/UTM-Navigator-debug.apk"
+
+          echo "APK ready: $APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: UTM-Navigator-APK
-          path: extracted/fixed_project/app/build/outputs/apk/debug/*.apk
+          path: apk_output/UTM-Navigator-debug.apk
+          if-no-files-found: error
