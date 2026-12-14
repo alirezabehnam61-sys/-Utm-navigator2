@@ -102,12 +102,13 @@ k = k.replace('''        web.settings.apply {
 '''        web.settings.apply {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             loadsImagesAutomatically = true
-            blockNetworkImage = false''', 1)
+            blockNetworkImage = false
+            blockNetworkLoads = false''', 1)
 kotlin_path.write_text(k, encoding="utf-8")
 
 gradle_path = root / "app/build.gradle"
 g = gradle_path.read_text(encoding="utf-8")
-g = re.sub(r"versionCode\\s+\\d+;\\s*versionName\\s+'[^']+'", "versionCode 8; versionName '1.7'", g, count=1)
+g = re.sub(r"versionCode\s+\d+;\s*versionName\s+'[^']+'", "versionCode 8; versionName '1.7'", g, count=1)
 gradle_path.write_text(g, encoding="utf-8")
 
 print("UTM Navigator 1.5 patch applied.")
