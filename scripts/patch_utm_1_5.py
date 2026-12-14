@@ -97,7 +97,7 @@ kotlin_path.write_text(k, encoding="utf-8")
 
 gradle_path = root / "app/build.gradle"
 g = gradle_path.read_text(encoding="utf-8")
-g = g.replace("versionCode 5; versionName '1.4'", "versionCode 6; versionName '1.5'", 1)
+g = g.replace("versionCode 5; versionName '1.4'", "versionCode 7; versionName '1.6'", 1)
 gradle_path.write_text(g, encoding="utf-8")
 
 print("UTM Navigator 1.5 patch applied.")
