@@ -20,6 +20,8 @@ jobs:
           unzip -q UTM-Navigator-1.4-Android-Source.zip -d project
           test -f project/settings.gradle
           test -f project/app/src/main/AndroidManifest.xml
+      - name: Apply UTM Navigator 1.5 fixes
+        run: python3 scripts/patch_utm_1_5.py project
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -52,6 +54,6 @@ jobs:
           exit 1
       - uses: actions/upload-artifact@v4
         with:
-          name: UTMNavigator-1.4-debug-apk
+          name: UTMNavigator-1.5-debug-apk
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
