@@ -10,12 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Restore Android source
+      - name: Extract UTM Navigator source
         run: |
-          base64 -d utm-navigator-source.zip.b64 > source.zip
+          test -f UTM-Navigator-1.4-Android-Source.zip
           mkdir project
-          unzip -q source.zip -d project
+          unzip -q UTM-Navigator-1.4-Android-Source.zip -d project
           test -f project/settings.gradle
+          test -f project/app/src/main/AndroidManifest.xml
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -29,6 +30,6 @@ jobs:
         run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: UTMNavigator-debug-apk
+          name: UTMNavigator-1.4-debug-apk
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
