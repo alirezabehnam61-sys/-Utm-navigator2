@@ -35,10 +35,20 @@ replace_once(
 'coordinate conversion panel')
 
 replace_once(
+"const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});",
+"""let satHostIndex=0,satFallbackUsed=false;
+const satHosts=[
+ 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+ 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+];
+let sat=L.tileLayer(satHosts[satHostIndex],{maxZoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'});""",
+'satellite layer source')
+
+replace_once(
 'function toggleSatellite(){if(satelliteOn){map.removeLayer(sat);osm.addTo(map);satelliteOn=false}else{map.removeLayer(osm);sat.addTo(map);satelliteOn=true}}',
-'''function toggleSatellite(){if(satelliteOn){map.removeLayer(sat);osm.addTo(map);satelliteOn=false;$('satelliteBtn').textContent='ماهواره';status('نقشه معمولی فعال شد','نقشه خیابانی OpenStreetMap')}else{map.removeLayer(osm);sat.addTo(map);satelliteOn=true;$('satelliteBtn').textContent='نقشه معمولی';status('در حال بارگذاری تصویر ماهواره‌ای','برای دریافت تصاویر، اتصال اینترنت لازم است.')}setTimeout(()=>map.invalidateSize(),100)}
-sat.on('tileerror',()=>status('تصویر ماهواره‌ای بارگذاری نشد','اتصال اینترنت یا دسترسی به سرویس تصاویر Esri را بررسی کنید.'));
-sat.on('load',()=>{if(satelliteOn)status('تصویر ماهواره‌ای فعال شد','تصاویر ماهواره‌ای Esri در حال نمایش هستند.')});''',
+'''function bindSatelliteEvents(layer){layer.on('tileerror',()=>{if(!satelliteOn)return;if(!satFallbackUsed){satFallbackUsed=true;status('در حال تلاش مجدد برای دریافت تصویر','در حال اتصال به سرور جایگزین Esri...');map.removeLayer(sat);satHostIndex=1-satHostIndex;sat=L.tileLayer(satHosts[satHostIndex],{maxZoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'});bindSatelliteEvents(sat);sat.addTo(map)}else{status('تصویر ماهواره‌ای در دسترس نیست','هر دو سرور Esri پاسخ ندادند؛ اتصال اینترنت یا محدودیت شبکه را بررسی کنید.')}});layer.on('load',()=>{if(satelliteOn)status('تصویر ماهواره‌ای فعال شد','تصاویر ماهواره‌ای Esri بارگذاری شدند.')})}
+bindSatelliteEvents(sat);
+function toggleSatellite(){if(satelliteOn){map.removeLayer(sat);osm.addTo(map);satelliteOn=false;$('satelliteBtn').textContent='ماهواره';status('نقشه معمولی فعال شد','نقشه خیابانی OpenStreetMap')}else{satFallbackUsed=false;map.removeLayer(osm);sat.addTo(map);satelliteOn=true;$('satelliteBtn').textContent='نقشه معمولی';status('در حال بارگذاری تصویر ماهواره‌ای','در حال دریافت تصاویر از Esri...')}setTimeout(()=>map.invalidateSize(),150)}''',
 'satellite behavior')
 
 replace_once(
@@ -97,7 +107,7 @@ kotlin_path.write_text(k, encoding="utf-8")
 
 gradle_path = root / "app/build.gradle"
 g = gradle_path.read_text(encoding="utf-8")
-g = g.replace("versionCode 5; versionName '1.4'", "versionCode 7; versionName '1.6'", 1)
+g = re.sub(r"versionCode\\s+\\d+;\\s*versionName\\s+'[^']+'", "versionCode 8; versionName '1.7'", g, count=1)
 gradle_path.write_text(g, encoding="utf-8")
 
 print("UTM Navigator 1.5 patch applied.")
