@@ -36,9 +36,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
+      - name: Build debug APK with dependency retry
         working-directory: project
-        run: gradle assembleDebug --stacktrace
+        run: |
+          for attempt in 1 2 3 4; do
+            echo "APK build attempt $attempt of 4"
+            if gradle assembleDebug --stacktrace; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              echo "Build failed; waiting 30 seconds before retrying transient repository errors."
+              sleep 30
+            fi
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: UTMNavigator-1.4-debug-apk
